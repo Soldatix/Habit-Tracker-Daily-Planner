@@ -1,4 +1,4 @@
-const CACHE = 'habit-planner-v8';
+const CACHE = 'habit-planner-v9';
 const ROOT = '/';
 const LEGACY_LOADER = '/habit-adsterra-loader.js';
 const PAUSE_GUARD = "/* Apps & Games \u2014 temporary advertising pause, private source proposal.\n * No provider request, ad insertion, cookie read, storage write or automatic reactivation.\n * Restore only after Shared Core verification and separate explicit approval.\n */\n\"use strict\";\n";

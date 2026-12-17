@@ -16,7 +16,7 @@ import { getSevenDayStats } from './js/stats.js';
 import { renderDonateSection } from './js/support.js';
 import { checkWebRegistry } from './js/version-registry.mjs';
 import { bindVersionInfo } from './js/version-info.mjs';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const VERSION_CONFIG = Object.freeze({slug:'habit-tracker', currentVersion:APP_VERSION, pageUrl:'https://habit-tracker.appsandgames.org/'});
 const VERSION_WORDS = Object.freeze({
   "en": {
@@ -860,7 +860,7 @@ function showDonateModal() {
   const opener = document.activeElement;
   root.innerHTML = `<div class="modal-backdrop" id="donateBackdrop"><section class="modal card" role="dialog" aria-modal="true" aria-labelledby="donateTitle">
     <div class="modal-header"><div><div class="eyebrow">Apps & Games</div><h2 id="donateTitle">${t('agDonateTitle')}</h2></div><button class="icon-button ghost" id="closeDonate" aria-label="${t('close')}">×</button></div>
-    ${renderDonateSection(t)}
+    ${renderDonateSection(t, state.settings.language)}
     <div class="modal-footer"><button class="primary-button" id="closeDonateBottom">${t('close')}</button></div>
   </section></div>`;
   const close = createModalController(root, opener, '#closeDonate');
