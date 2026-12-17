@@ -13,7 +13,109 @@ import { createHabit, habitsForDate, isHabitDone, toggleHabit, deleteHabit, dayC
 import { createTask, tasksForDate, toggleTask, deleteTask } from './js/planner.js';
 import { exportBackup, importBackup } from './js/backup.js';
 import { getSevenDayStats } from './js/stats.js';
-import { renderSupportSection } from './js/support.js';
+import { renderDonateSection } from './js/support.js';
+import { checkWebRegistry } from './js/version-registry.mjs';
+import { bindVersionInfo } from './js/version-info.mjs';
+const APP_VERSION = '1.1.0';
+const VERSION_CONFIG = Object.freeze({slug:'habit-tracker', currentVersion:APP_VERSION, pageUrl:'https://habit-tracker.appsandgames.org/'});
+const VERSION_WORDS = Object.freeze({
+  "en": {
+    "published": "Last published web version",
+    "checking": "Checking public version…",
+    "current": "The published web version matches this build.",
+    "older": "The published web version is older than this build.",
+    "newer": "A newer web release is listed.",
+    "unpublished": "No published web release is listed.",
+    "offline": "Public version check unavailable offline.",
+    "failed": "Could not check the public version.",
+    "timeout": "Public version check timed out.",
+    "link": "Open official web app",
+    "check": "Check for updates",
+    "busy": "Checking for updates…",
+    "swChecked": "Browser update check completed.",
+    "swUnavailable": "Browser update check unavailable."
+  },
+  "hr": {
+    "published": "Posljednja objavljena web-verzija",
+    "checking": "Provjeravam javnu verziju…",
+    "current": "Objavljena web-verzija odgovara ovom buildu.",
+    "older": "Objavljena web-verzija starija je od ove verzije.",
+    "newer": "Evidentirana je novija web-verzija.",
+    "unpublished": "Nema evidentirane objavljene web-verzije.",
+    "offline": "Javna verzija nije dostupna bez interneta.",
+    "failed": "Nije moguće provjeriti javnu verziju.",
+    "timeout": "Isteklo je vrijeme provjere javne verzije.",
+    "link": "Otvori službenu web-aplikaciju",
+    "check": "Provjeri ažuriranja",
+    "busy": "Provjeravam ažuriranja…",
+    "swChecked": "Provjera ažuriranja preglednika završena.",
+    "swUnavailable": "Provjera ažuriranja preglednika nije dostupna."
+  },
+  "de": {
+    "published": "Zuletzt veröffentlichte Web-Version",
+    "checking": "Öffentliche Version wird geprüft…",
+    "current": "Die veröffentlichte Web-Version entspricht diesem Build.",
+    "older": "Die veröffentlichte Web-Version ist älter als dieser Build.",
+    "newer": "Eine neuere Web-Version ist verzeichnet.",
+    "unpublished": "Keine veröffentlichte Web-Version verzeichnet.",
+    "offline": "Öffentliche Versionsprüfung offline nicht verfügbar.",
+    "failed": "Die öffentliche Version konnte nicht geprüft werden.",
+    "timeout": "Zeitüberschreitung bei der öffentlichen Versionsprüfung.",
+    "link": "Offizielle Web-App öffnen",
+    "check": "Nach Updates suchen",
+    "busy": "Updates werden geprüft…",
+    "swChecked": "Browser-Updateprüfung abgeschlossen.",
+    "swUnavailable": "Browser-Updateprüfung nicht verfügbar."
+  },
+  "it": {
+    "published": "Ultima versione web pubblicata",
+    "checking": "Verifica della versione pubblica…",
+    "current": "La versione web pubblicata corrisponde a questa build.",
+    "older": "La versione web pubblicata è precedente a questa build.",
+    "newer": "È indicata una versione web più recente.",
+    "unpublished": "Nessuna versione web pubblicata indicata.",
+    "offline": "Verifica della versione pubblica non disponibile offline.",
+    "failed": "Impossibile verificare la versione pubblica.",
+    "timeout": "Tempo scaduto durante la verifica della versione pubblica.",
+    "link": "Apri l’app web ufficiale",
+    "check": "Controlla aggiornamenti",
+    "busy": "Controllo aggiornamenti…",
+    "swChecked": "Controllo aggiornamenti del browser completato.",
+    "swUnavailable": "Controllo aggiornamenti del browser non disponibile."
+  },
+  "es": {
+    "published": "Última versión web publicada",
+    "checking": "Comprobando la versión pública…",
+    "current": "La versión web publicada coincide con esta compilación.",
+    "older": "La versión web publicada es anterior a esta compilación.",
+    "newer": "Hay una versión web más reciente registrada.",
+    "unpublished": "No consta una versión web publicada.",
+    "offline": "La comprobación de versión pública no está disponible sin conexión.",
+    "failed": "No se pudo comprobar la versión pública.",
+    "timeout": "Se agotó el tiempo de comprobación de la versión pública.",
+    "link": "Abrir la aplicación web oficial",
+    "check": "Buscar actualizaciones",
+    "busy": "Buscando actualizaciones…",
+    "swChecked": "Comprobación de actualizaciones del navegador completada.",
+    "swUnavailable": "Comprobación de actualizaciones del navegador no disponible."
+  },
+  "fr": {
+    "published": "Dernière version web publiée",
+    "checking": "Vérification de la version publique…",
+    "current": "La version web publiée correspond à cette version.",
+    "older": "La version web publiée est antérieure à cette version.",
+    "newer": "Une version web plus récente est répertoriée.",
+    "unpublished": "Aucune version web publiée n’est répertoriée.",
+    "offline": "Vérification de la version publique indisponible hors ligne.",
+    "failed": "Impossible de vérifier la version publique.",
+    "timeout": "Délai de vérification de la version publique dépassé.",
+    "link": "Ouvrir l’application web officielle",
+    "check": "Rechercher les mises à jour",
+    "busy": "Recherche des mises à jour…",
+    "swChecked": "Vérification des mises à jour du navigateur terminée.",
+    "swUnavailable": "Vérification des mises à jour du navigateur indisponible."
+  }
+});
 
 let state = loadState();
 let selectedDate = toDateKey(new Date());
@@ -107,6 +209,23 @@ const supplementalTranslations = {
     webInstallDismissed: 'La instalación se canceló. Puedes seguir usando la app en el navegador.',
     webInstallUnavailable: 'El diálogo automático de instalación no está disponible ahora. También puedes instalar desde el menú del navegador.',
   },
+};
+
+supplementalTranslations.fr = {
+  "saveError": "Échec de l’enregistrement. La modification n’a pas été appliquée.",
+  "copyError": "Échec de la copie.",
+  "markTaskDone": "Marquer la tâche comme terminée",
+  "markTaskUndone": "Marquer la tâche comme non terminée",
+  "webInstallTitle": "Installer Habit Tracker / Planificateur quotidien",
+  "webInstallDescription": "Installez l’application pour y accéder rapidement dans une fenêtre dédiée. Vos données restent dans votre navigateur.",
+  "webInstallAction": "Installer l’application Web",
+  "webInstallContinue": "Continuer dans le navigateur",
+  "webInstallWaiting": "Vérification de la disponibilité de l’installation…",
+  "webInstallReady": "L’application est prête à être installée.",
+  "webInstallInstalling": "Ouverture de la boîte de dialogue d’installation…",
+  "webInstallInstalled": "L’application est installée.",
+  "webInstallDismissed": "Installation annulée. Vous pouvez continuer à utiliser l’application dans votre navigateur.",
+  "webInstallUnavailable": "La boîte de dialogue automatique n’est pas disponible pour le moment. Vous pouvez aussi installer l’application depuis le menu du navigateur."
 };
 
 function t(key) {
@@ -347,7 +466,7 @@ function render({ preserveTransient = false } = {}) {
         <div class="top-actions">
           <div title="${t('language')}">
             <select id="languageSelect" data-ag-language-menu aria-label="${t('language')}">
-              ${[['en','English'],['hr','Hrvatski'],['de','Deutsch'],['it','Italiano'],['es','Español']].map(([value,label]) => `<option value="${value}" ${state.settings.language === value ? 'selected' : ''}>${label}</option>`).join('')}
+              ${[['en','English'],['hr','Hrvatski'],['de','Deutsch'],['it','Italiano'],['es','Español'],['fr','Français']].map(([value,label]) => `<option value="${value}" ${state.settings.language === value ? 'selected' : ''}>${label}</option>`).join('')}
             </select>
           </div>
           <label class="compact-control" title="${t('theme')}">
@@ -360,6 +479,7 @@ function render({ preserveTransient = false } = {}) {
           </label>
           <button class="icon-button" id="settingsButton" aria-label="${t('settings')}" title="${t('settings')}">⚙</button>
           <button class="icon-button" id="infoButton" aria-label="${t('info')}" title="${t('info')}">i</button>
+          <button class="icon-button" id="donateButton" aria-label="${t('navDonate')}" title="${t('navDonate')}">♡</button>
         </div>
       </header>
 
@@ -379,7 +499,7 @@ function render({ preserveTransient = false } = {}) {
       </main>
 
       <footer>
-        <span>Apps & Games · ${t('version')} 1.0.0</span>
+        <span>Apps & Games · ${t('version')} ${APP_VERSION}</span>
         <span>•</span><span>🔒 ${t('localOnly')}</span>
         <span>•</span><button class="link-button" id="footerInfo">${t('info')}</button>
       </footer>
@@ -560,6 +680,7 @@ function bindEvents() {
   document.querySelector('#settingsButton')?.addEventListener('click', showSettingsModal);
   document.querySelector('#infoButton')?.addEventListener('click', showInfoModal);
   document.querySelector('#footerInfo')?.addEventListener('click', showInfoModal);
+  document.querySelector('#donateButton')?.addEventListener('click', showDonateModal);
 
   document.querySelectorAll('[data-habit-toggle]').forEach((el) => el.addEventListener('click', () => {
     commitMutation(() => toggleHabit(state, el.dataset.habitToggle, selectedDate), { preserveTransient: true });
@@ -720,21 +841,32 @@ function showInfoModal() {
       <div class="info-block"><span>✓</span><div><h3>${t('aboutTitle')}</h3><p>${t('aboutText')}</p><a class="info-link" href="https://appsandgames.org/" target="_blank" rel="noopener noreferrer">${t('visitPortal')} ↗</a></div></div>
       <div class="info-block"><span>★</span><div><h3>${t('featuresTitle')}</h3><ul class="info-features"><li>${t('featureHabits')}</li><li>${t('featurePlanner')}</li><li>${t('featureStats')}</li><li>${t('featureBackup')}</li></ul></div></div>
       <div class="info-block"><span>🌐</span><div><h3>${t('languageNoteTitle')}</h3><p>${t('languageNoteText')}</p></div></div>
-      <div class="info-block"><span>🔒</span><div><h3>${t('privacyTitle')}</h3><p>${t('privacyText')}</p></div></div>
+      <div class="info-block"><span>🔒</span><div><h3>${t('privacyTitle')}</h3><p>${t('privacyText')}</p><p>${t('advertisingPauseNote')}</p><a class="info-link" href="https://appsandgames.org/privacy-policy${state.settings.language === 'fr' ? '-fr' : ''}" target="_blank" rel="noopener noreferrer">${t('privacyPolicyLabel')}</a></div></div>
       <div class="info-block"><span>⬇</span><div><h3>${t('installTitle')}</h3><p>${t('installText')}</p></div></div>
     </div>
-    ${renderSupportSection(t)}
-    <div class="modal-footer"><span>${t('version')} 1.0.0</span><button class="primary-button" id="closeModalBottom">${t('close')}</button></div>
+    <section class="info-block" aria-label="${t('version')}"><span aria-hidden="true">↻</span><div data-version-info></div></section>
+    <div class="modal-footer"><span>${t('version')} ${APP_VERSION}</span><button class="primary-button" id="closeModalBottom">${t('close')}</button></div>
   </section></div>`;
 
+  bindVersionInfo(root.querySelector('[data-version-info]'), VERSION_CONFIG, VERSION_WORDS[state.settings.language] || VERSION_WORDS.en, checkWebRegistry);
   const close = createModalController(root, opener, '#closeModal');
   root.querySelector('#closeModal')?.addEventListener('click', close);
   root.querySelector('#closeModalBottom')?.addEventListener('click', close);
   root.querySelector('#modalBackdrop')?.addEventListener('click', (event) => { if (event.target.id === 'modalBackdrop') close(); });
-  root.querySelectorAll('[data-copy-address]').forEach((button) => button.addEventListener('click', async () => {
-    const copied = await copyText(button.dataset.copyAddress || '');
-    showToast(t(copied ? 'copied' : 'copyError'), !copied);
-  }));
+}
+
+function showDonateModal() {
+  const root = document.querySelector('#modalRoot');
+  const opener = document.activeElement;
+  root.innerHTML = `<div class="modal-backdrop" id="donateBackdrop"><section class="modal card" role="dialog" aria-modal="true" aria-labelledby="donateTitle">
+    <div class="modal-header"><div><div class="eyebrow">Apps & Games</div><h2 id="donateTitle">${t('agDonateTitle')}</h2></div><button class="icon-button ghost" id="closeDonate" aria-label="${t('close')}">×</button></div>
+    ${renderDonateSection(t)}
+    <div class="modal-footer"><button class="primary-button" id="closeDonateBottom">${t('close')}</button></div>
+  </section></div>`;
+  const close = createModalController(root, opener, '#closeDonate');
+  root.querySelector('#closeDonate').addEventListener('click', close);
+  root.querySelector('#closeDonateBottom').addEventListener('click', close);
+  root.querySelector('#donateBackdrop').addEventListener('click', (event) => { if (event.target.id === 'donateBackdrop') close(); });
 }
 
 function showSettingsModal() {
@@ -773,10 +905,17 @@ function showSettingsModal() {
     const file = event.target.files?.[0];
     if (!file) return;
     const generation = ++importGeneration;
+    let originalRaw;
+    try { originalRaw = localStorage.getItem(STORAGE_KEY); } catch { showToast(t("saveError"), true); return; }
 
     try {
       const imported = await importBackup(file);
       if (generation !== importGeneration) return;
+      if (!window.confirm(t("importReplaceConfirm"))) { event.target.value = ""; return; }
+      if (generation !== importGeneration) return;
+      let currentRaw;
+      try { currentRaw = localStorage.getItem(STORAGE_KEY); } catch { showToast(t("saveError"), true); return; }
+      if (currentRaw !== originalRaw) { showToast(t("importConflict"), true); event.target.value = ""; return; }
       if (!saveCurrentState(imported)) {
         showToast(t('saveError'), true);
         return;

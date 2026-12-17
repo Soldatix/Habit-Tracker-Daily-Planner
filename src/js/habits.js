@@ -22,13 +22,20 @@ export function habitsForDate(state, dateKey) {
 
 
 export function isHabitDone(state, habitId, dateKey) {
-  return Boolean(state.completions?.[habitId]?.[dateKey]);
+  const completions = state.completions;
+  if (!completions || !Object.prototype.hasOwnProperty.call(completions, habitId)) return false;
+  const dates = completions[habitId];
+  return !!dates && Object.prototype.hasOwnProperty.call(dates, dateKey) && dates[dateKey] === true;
 }
 
 export function toggleHabit(state, habitId, dateKey) {
-  state.completions[habitId] ??= {};
-  if (state.completions[habitId][dateKey]) delete state.completions[habitId][dateKey];
-  else state.completions[habitId][dateKey] = true;
+  const completions = state.completions;
+  if (!Object.prototype.hasOwnProperty.call(completions, habitId)) {
+    Object.defineProperty(completions, habitId, { value: {}, writable: true, enumerable: true, configurable: true });
+  }
+  const dates = completions[habitId];
+  if (isHabitDone(state, habitId, dateKey)) delete dates[dateKey];
+  else Object.defineProperty(dates, dateKey, { value: true, writable: true, enumerable: true, configurable: true });
 }
 
 export function deleteHabit(state, habitId) {

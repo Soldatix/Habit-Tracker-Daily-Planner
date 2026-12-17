@@ -1,6 +1,6 @@
 export const STORAGE_KEY = 'appsandgames.habitPlanner.v1';
 
-const LANGUAGES = new Set(['hr', 'en', 'de', 'it', 'es']);
+const LANGUAGES = new Set(['hr', 'en', 'de', 'it', 'es', 'fr']);
 const THEMES = new Set(['light', 'dark', 'system']);
 const PRIORITIES = new Set(['low', 'medium', 'high']);
 const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
@@ -116,7 +116,8 @@ function normalizeCompletions(value, validHabitIds, strict) {
       }
       normalizedDates[dateKey] = true;
     }
-    result[habitId] = normalizedDates;
+    // Preserve all valid legacy IDs as own data properties, never prototype setters.
+    Object.defineProperty(result, habitId, { value: normalizedDates, writable: true, enumerable: true, configurable: true });
   }
 
   return result;
